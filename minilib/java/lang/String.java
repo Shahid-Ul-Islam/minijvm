@@ -187,8 +187,18 @@ public final class String implements Comparable<String> {
     }
 
     public String toUpperCase() {
-        char[] v = new char[value.length];
-        for (int i = 0; i < v.length; i++) v[i] = Character.toUpperCase(value[i]);
+        int extra = 0;
+        for (int i = 0; i < value.length; i++) if (value[i] == '\u00df') extra++;
+        char[] v = new char[value.length + extra];
+        int k = 0;
+        for (int i = 0; i < value.length; i++) {
+            if (value[i] == '\u00df') {  // sharp s upper-cases to "SS"
+                v[k++] = 'S';
+                v[k++] = 'S';
+            } else {
+                v[k++] = Character.toUpperCase(value[i]);
+            }
+        }
         return new String(v);
     }
 

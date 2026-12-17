@@ -101,6 +101,9 @@ public final class Character implements Comparable<Character> {
     }
 
     public static int getNumericValue(char ch) {
+        if (ch == '\u00b9') return 1;                      // superscript one
+        if (ch == '\u00b2' || ch == '\u00b3') return ch - '\u00b0';  // superscript two, three
+        if (ch >= '\u00bc' && ch <= '\u00be') return -2;   // vulgar fractions
         return digit(ch, 36);
     }
 

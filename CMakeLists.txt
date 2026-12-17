@@ -84,4 +84,8 @@ if(Python3_FOUND)
            COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/tests/difftest.py"
                    --minijvm "$<TARGET_FILE:minijvm>" --java-home "${JDK_HOME}"
                    "${CMAKE_SOURCE_DIR}/tests/programs")
+  add_test(NAME generated
+           COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/tests/difftest.py"
+                   --minijvm "$<TARGET_FILE:minijvm>" --java-home "${JDK_HOME}"
+                   --generate 300 --seed 1)
 endif()

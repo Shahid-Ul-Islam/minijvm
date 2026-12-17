@@ -8,6 +8,7 @@ class is the file's stem.
 
     tests/difftest.py tests/programs
     tests/difftest.py --minijvm build-asan/minijvm --jobs 4 some/dir Foo.java
+    tests/difftest.py --generate 300 --seed 1      # random programs from genprog.py
 
 Standard library only.
 """
@@ -86,7 +87,8 @@ def run(cmd, timeout):
 
 
 def check(name, classdir, java_home, minijvm, minijvm_args, timeout):
-    java_cmd = [str(java_home / "bin" / "java"), "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC",
+    # minijvm always writes UTF-8; make java do the same whatever the locale.
+    java_cmd = [str(java_home / "bin" / "java"), "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Dstdout.encoding=UTF-8",
                 "-cp", str(classdir), name]
     mini_cmd = [str(minijvm)] + minijvm_args + ["-cp", str(classdir), name]
     jcode, jout, jerr, _ = run(java_cmd, timeout)
@@ -109,7 +111,9 @@ def check(name, classdir, java_home, minijvm, minijvm_args, timeout):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("paths", nargs="+", help=".java files or directories")
+    ap.add_argument("paths", nargs="*", help=".java files or directories")
+    ap.add_argument("--generate", type=int, default=0, metavar="N", help="also test N programs from tests/genprog.py")
+    ap.add_argument("--seed", type=int, default=1, help="first seed for --generate")
     ap.add_argument("--minijvm", default=str(REPO / "build" / "minijvm"))
     ap.add_argument("--minijvm-arg", action="append", default=[], help="extra argument for minijvm (repeatable)")
     ap.add_argument("--java-home")
@@ -123,12 +127,17 @@ def main():
     minijvm = Path(args.minijvm).resolve()
     if not minijvm.exists():
         sys.exit(f"difftest: {minijvm} not found (build first)")
-    files = collect(args.paths)
-    if not files:
-        sys.exit("difftest: no programs found")
-
     work_ctx = tempfile.TemporaryDirectory(prefix="difftest-") if not args.work else None
     work = Path(args.work) if args.work else Path(work_ctx.name)
+    paths = list(args.paths)
+    if args.generate:
+        gen_dir = work / "generated"
+        subprocess.run([sys.executable, str(REPO / "tests" / "genprog.py"), "--seed", str(args.seed),
+                        "--count", str(args.generate), "--out", str(gen_dir)], check=True, stdout=subprocess.DEVNULL)
+        paths.append(str(gen_dir))
+    files = collect(paths)
+    if not files:
+        sys.exit("difftest: no programs found")
     try:
         t0 = time.monotonic()
         classes, compile_failures = compile_all(java_home, files, work)
