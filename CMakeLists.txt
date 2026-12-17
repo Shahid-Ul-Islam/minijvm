@@ -27,7 +27,10 @@ endif()
 # ---------------------------------------------------------------- minilib
 # minijvm's own small Java standard library, compiled as a patch of java.base
 # so javac accepts the java.lang package. The VM never reads the JDK's classes.
-find_program(JAVAC javac HINTS "$ENV{JAVA_HOME}/bin" REQUIRED)
+find_program(JAVAC javac HINTS "$ENV{JAVA_HOME}/bin" "$ENV{HOME}/.local/jdk-21/bin" REQUIRED)
+get_filename_component(JDK_BIN "${JAVAC}" REALPATH)
+get_filename_component(JDK_BIN "${JDK_BIN}" DIRECTORY)
+get_filename_component(JDK_HOME "${JDK_BIN}" DIRECTORY)
 file(GLOB_RECURSE MINILIB_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/minilib/*.java")
 set(MINILIB_DIR "${CMAKE_BINARY_DIR}/minilib")
 add_custom_command(
@@ -75,3 +78,10 @@ target_link_libraries(minijvm_tests PRIVATE minijvm_core minijvm_warnings)
 
 enable_testing()
 add_test(NAME unit COMMAND minijvm_tests)
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+  add_test(NAME programs
+           COMMAND Python3::Interpreter "${CMAKE_SOURCE_DIR}/tests/difftest.py"
+                   --minijvm "$<TARGET_FILE:minijvm>" --java-home "${JDK_HOME}"
+                   "${CMAKE_SOURCE_DIR}/tests/programs")
+endif()

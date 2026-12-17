@@ -239,6 +239,14 @@ public final class String implements Comparable<String> {
         return new String(data);
     }
 
+    public static String valueOf(char[] data, int offset, int count) {
+        return new String(data, offset, count);
+    }
+
+    public static String copyValueOf(char[] data) {
+        return new String(data);
+    }
+
     public static String valueOf(boolean b) {
         return b ? "true" : "false";
     }
