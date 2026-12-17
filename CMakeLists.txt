@@ -24,6 +24,24 @@ if(MINIJVM_SANITIZE)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
+# ---------------------------------------------------------------- minilib
+# minijvm's own small Java standard library, compiled as a patch of java.base
+# so javac accepts the java.lang package. The VM never reads the JDK's classes.
+find_program(JAVAC javac HINTS "$ENV{JAVA_HOME}/bin" REQUIRED)
+file(GLOB_RECURSE MINILIB_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/minilib/*.java")
+set(MINILIB_DIR "${CMAKE_BINARY_DIR}/minilib")
+add_custom_command(
+  OUTPUT "${MINILIB_DIR}/.stamp"
+  COMMAND "${CMAKE_COMMAND}" -E rm -rf "${MINILIB_DIR}"
+  COMMAND "${JAVAC}" -nowarn -XDstringConcat=inline
+          --patch-module "java.base=${CMAKE_SOURCE_DIR}/minilib"
+          -d "${MINILIB_DIR}" ${MINILIB_SOURCES}
+  COMMAND "${CMAKE_COMMAND}" -E touch "${MINILIB_DIR}/.stamp"
+  DEPENDS ${MINILIB_SOURCES}
+  COMMENT "Compiling minilib with javac"
+  VERBATIM)
+add_custom_target(minilib ALL DEPENDS "${MINILIB_DIR}/.stamp")
+
 # ---------------------------------------------------------------- the VM
 add_library(minijvm_core STATIC
   src/classfile/constant_pool.cpp
@@ -33,6 +51,8 @@ add_library(minijvm_core STATIC
   src/util/error.cpp
 )
 target_include_directories(minijvm_core PUBLIC src)
+target_compile_definitions(minijvm_core PUBLIC MINIJVM_DEFAULT_MINILIB="${MINILIB_DIR}")
+add_dependencies(minijvm_core minilib)
 target_link_libraries(minijvm_core PRIVATE minijvm_warnings)
 
 add_executable(minijvm src/main.cpp)

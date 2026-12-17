@@ -1,6 +1,9 @@
 #include <doctest.h>
 
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <random>
 
 #include "class_builder.h"
@@ -385,4 +388,19 @@ TEST_CASE("malformed: bytecode") {
   c.handlers.push_back({1, 1, 2, 0});
   h.method(acc::kStatic, "f", "()V", c);
   CHECK(contains(parse_error(h.build()), "exception table entry 0 has an invalid pc range"));
+}
+
+TEST_CASE("every minilib class parses") {
+  namespace fs = std::filesystem;
+  int count = 0;
+  for (const auto& entry : fs::recursive_directory_iterator(MINIJVM_DEFAULT_MINILIB)) {
+    if (entry.path().extension() != ".class") continue;
+    std::ifstream in(entry.path(), std::ios::binary);
+    std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CAPTURE(entry.path().string());
+    ClassFile cf = parse_class_file(bytes, entry.path().string());
+    CHECK(cf.major_version == 65);
+    ++count;
+  }
+  CHECK(count >= 11);
 }
