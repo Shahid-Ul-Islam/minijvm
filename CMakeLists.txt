@@ -26,6 +26,10 @@ endif()
 
 # ---------------------------------------------------------------- the VM
 add_library(minijvm_core STATIC
+  src/classfile/constant_pool.cpp
+  src/classfile/descriptor.cpp
+  src/classfile/opcodes.cpp
+  src/classfile/parser.cpp
   src/util/error.cpp
 )
 target_include_directories(minijvm_core PUBLIC src)
@@ -37,6 +41,7 @@ target_link_libraries(minijvm PRIVATE minijvm_core minijvm_warnings)
 # ---------------------------------------------------------------- unit tests
 add_executable(minijvm_tests
   tests/unit/test_main.cpp
+  tests/unit/test_parser.cpp
 )
 target_include_directories(minijvm_tests SYSTEM PRIVATE third_party/doctest)
 target_link_libraries(minijvm_tests PRIVATE minijvm_core minijvm_warnings)
