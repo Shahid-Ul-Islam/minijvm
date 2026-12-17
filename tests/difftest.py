@@ -28,14 +28,35 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 def find_java_home(explicit):
+    home = None
     candidates = [explicit, os.environ.get("JAVA_HOME"), str(Path.home() / ".local" / "jdk-21")]
     for c in candidates:
         if c and (Path(c) / "bin" / "javac").exists():
-            return Path(c)
-    javac = shutil.which("javac")
-    if javac:
-        return Path(javac).resolve().parent.parent
-    sys.exit("difftest: no JDK found (set JAVA_HOME or pass --java-home)")
+            home = Path(c)
+            break
+    else:
+        # e.g. /usr/bin/javac -> /etc/alternatives/javac -> /usr/lib/jvm/<jdk>/bin/javac
+        javac = shutil.which("javac")
+        if javac:
+            home = Path(javac).resolve().parent.parent
+    if home is None:
+        sys.exit("difftest: no JDK found (set JAVA_HOME or pass --java-home)")
+    major = jdk_major(home)
+    if major is not None and major < 21:
+        sys.exit(f"difftest: {home} is JDK {major}; JDK 21 or newer is needed (set JAVA_HOME or pass --java-home)")
+    return home
+
+
+def jdk_major(home):
+    """The JDK's feature version from its release file, or None if unknown."""
+    try:
+        for line in (home / "release").read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("JAVA_VERSION="):
+                version = line.split("=", 1)[1].strip().strip('"')
+                return int(version.split(".")[0].split("-")[0].split("+")[0])
+    except (OSError, ValueError):
+        pass
+    return None
 
 
 def collect(paths):
@@ -62,8 +83,9 @@ def compile_all(java_home, files, work):
     subprocess.run([str(java_home / "bin" / "javac"), "-d", str(tools), str(helper)], check=True)
     classes = work / "classes"
     proc = subprocess.run(
-        [str(java_home / "bin" / "java"), "-cp", str(tools), "BatchCompile", str(classes)] + [str(f) for f in files],
-        capture_output=True, text=True)
+        [str(java_home / "bin" / "java"), "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8",
+         "-cp", str(tools), "BatchCompile", str(classes)] + [str(f) for f in files],
+        capture_output=True, encoding="utf-8", errors="replace")
     failed = {}
     current = None
     for line in proc.stdout.splitlines():

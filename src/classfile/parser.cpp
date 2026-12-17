@@ -1,5 +1,6 @@
 // Class file parser. Every read is bounds-checked; every constant-pool
 // reference is checked for range and tag before anything uses it.
+#include <algorithm>
 #include <set>
 #include <utility>
 
@@ -226,7 +227,7 @@ class Parser {
           uint16_t kind = e.a;
           if (kind < 1 || kind > 9) fail_plain(where + " has invalid reference_kind " + std::to_string(kind));
           CpTag t = cp.tag(e.b);
-          bool ok;
+          bool ok = false;
           if (kind <= 4) ok = t == CpTag::Fieldref;
           else if (kind == 5 || kind == 8) ok = t == CpTag::Methodref;
           else if (kind == 9) ok = t == CpTag::InterfaceMethodref;

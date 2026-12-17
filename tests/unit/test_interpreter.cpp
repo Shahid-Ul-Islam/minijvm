@@ -1,6 +1,7 @@
 #include <doctest.h>
 
 #include <functional>
+#include <limits>
 
 #include "class_builder.h"
 #include "classfile/opcodes.h"

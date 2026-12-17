@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 #include <limits>
+#include <utility>
 
 #include "classfile/opcodes.h"
 #include "util/error.h"
@@ -676,6 +677,7 @@ void execute(Thread& t, size_t stop_depth) {
           }
           char type = fld->type();
           Slot v;
+          v.raw = 0;
           if (type == 'J' || type == 'D') v.j = POPJ(); else v = *--sp;
           Object* o = POPA();
           if (!o) throw_npe("Cannot assign field \"" + fld->name + "\" because value is null");
@@ -923,7 +925,7 @@ int run_main(Vm& vm, const std::string& main_class, const std::vector<std::strin
   register_builtin_natives(vm);
   Thread t(vm, vm.options().stack_slots, vm.options().stack_slots / 8);
   try {
-    Class* c;
+    Class* c = nullptr;
     try {
       c = vm.load_class(main_class);
     } catch (const JavaException& e) {

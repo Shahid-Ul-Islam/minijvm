@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds minijvm and runs every test suite: doctest unit tests, the
+# POSIX sh (runs under dash, bash and zsh's sh). Builds minijvm and runs every test suite: doctest unit tests, the
 # hand-written programs and generated programs (differential against java).
 # With --asan, also builds with AddressSanitizer + UndefinedBehaviorSanitizer
 # in build-asan/ and runs all suites against that build.
@@ -23,7 +23,9 @@ done
 if [ -z "${JAVA_HOME:-}" ] && [ -x "$HOME/.local/jdk-21/bin/javac" ]; then
   JAVA_HOME="$HOME/.local/jdk-21"
 fi
-export JAVA_HOME
+# Otherwise CMake and difftest.py find javac on PATH (e.g. a distro JDK).
+if [ -n "${JAVA_HOME:-}" ]; then export JAVA_HOME; fi
+JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 
 run_suites() {
   dir=$1
@@ -36,12 +38,17 @@ run_suites() {
 }
 
 cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo >/dev/null
-cmake --build build -j 8
+cmake --build build -j "$JOBS"
 run_suites build
 
 if [ "$ASAN" = 1 ]; then
   cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DMINIJVM_SANITIZE=ON >/dev/null
-  cmake --build build-asan -j 8
-  UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 run_suites build-asan
+  cmake --build build-asan -j "$JOBS"
+  # Exported, not prefixed to the call: dash does not reliably pass
+  # assignments before a function call on to the commands it runs.
+  # On Linux, ASan also runs LeakSanitizer at exit (not on macOS).
+  UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1
+  export UBSAN_OPTIONS
+  run_suites build-asan
 fi
 echo "== all suites passed"

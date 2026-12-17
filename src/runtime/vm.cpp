@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <utility>
 
 #include "util/error.h"
 
@@ -359,8 +360,8 @@ std::u16string utf8_to_utf16(std::string_view s) {
   size_t i = 0;
   while (i < s.size()) {
     auto b = static_cast<uint8_t>(s[i]);
-    uint32_t c;
-    size_t n;
+    uint32_t c = 0;
+    size_t n = 1;
     if (b < 0x80) { c = b; n = 1; }
     else if ((b & 0xe0) == 0xc0) { c = b & 0x1f; n = 2; }
     else if ((b & 0xf0) == 0xe0) { c = b & 0x0f; n = 3; }

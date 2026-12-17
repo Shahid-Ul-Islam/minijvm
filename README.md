@@ -17,7 +17,8 @@ Hello, world!
 
 ## Building
 
-Requirements: CMake 3.20 or newer, a C++20 compiler, Python 3 (tests only) and
+Requirements: CMake 3.20 or newer, a C++20 compiler (clang, or gcc 12 or
+newer), Python 3.7 or newer (tests only) and
 JDK 21 (`javac` builds minijvm's standard library; `java` is used by the tests
 to compare against).
 
@@ -31,8 +32,66 @@ build compiles with `-Wall -Wextra -Werror` (switch `-Werror` off with
 `-DMINIJVM_WERROR=OFF`). There are no dependencies apart from doctest, which is
 vendored in `third_party/doctest` with its MIT license.
 
-Tested on macOS 27 (arm64) with Apple clang 21 and Temurin JDK 21.0.13.
-The code is written for gcc on Linux too, but that build has not been run yet.
+Tested on macOS 27 (arm64) with Apple clang 21 and Temurin JDK 21.0.13. Linux
+with gcc 12 or newer is a target but has not been built yet; see
+[Linux notes](#linux-notes).
+
+## Linux notes
+
+The code and scripts have been reviewed for Linux and gcc, but **no Linux or
+gcc build has been run** (this was written on a Mac without either). What was
+done, and what to expect:
+
+- **Portable code.** The only OS interfaces are POSIX: `mmap`/`munmap`
+  (`<sys/mman.h>`) and `write` (`<unistd.h>`). Nothing is macOS-specific, and
+  there are no compiler extensions (no computed goto, no `__builtin`s, no
+  attributes). CMake uses no Apple- or clang-only flags. Code that reads bytes
+  never relies on `char` being signed (it is unsigned on Linux arm64), and
+  nothing assumes `int64_t` is `long long` (on Linux it is `long`).
+- **Headers.** libstdc++ pulls in fewer headers indirectly than libc++, so
+  every file includes what it uses. This was checked by a script that compares
+  each file's `std::` names with its includes. Clang also compiles every file
+  with `-D_LIBCPP_REMOVE_TRANSITIVE_INCLUDES`, which strips libc++'s indirect
+  includes.
+- **gcc warnings.** gcc's `-Wall -Wextra` turns on some warnings that clang's
+  does not, and the build uses `-Werror`. Clang's versions of those warnings
+  (implicit fallthrough, type-limit comparisons, function-cast types,
+  pedantic) are clean. Locals that gcc's `-Wmaybe-uninitialized` might misread
+  at `-O2` are initialised, and no reference is bound in the way that triggers
+  gcc 13's `-Wdangling-reference` false positives. A newer gcc may still add a
+  warning; configure with `-DMINIJVM_WERROR=OFF` to build anyway, and please
+  report it.
+- **JDK.** Distributions often make an older JDK the default `javac`. CMake and
+  `difftest.py` check the version and stop with a clear message below 21. Point
+  them at a JDK 21 with `JAVA_HOME` (for example
+  `/usr/lib/jvm/java-21-openjdk-amd64`) or `cmake -DJAVAC=...`. A `javac`
+  reached through `/usr/bin` and `/etc/alternatives` symlinks is resolved to
+  its real JDK.
+- **Heap reservation.** The heap is reserved up front with `mmap` at its
+  `-Xmx` size (512 MiB by default), with `MAP_NORESERVE` so Linux's default
+  overcommit heuristic accepts it however large it is. Under strict
+  overcommit (`vm.overcommit_memory=2`, used on some servers and containers)
+  the kernel ignores that flag and charges the whole reservation. If minijvm
+  then fails with `cannot reserve N bytes for the heap`, lower `-Xmx`.
+- **Sanitizers.** `-DMINIJVM_SANITIZE=ON` works with gcc too. On Linux, ASan
+  also runs LeakSanitizer at exit. That check has never run (macOS has no
+  LeakSanitizer), so a leak report would be a new finding. The VM owns its
+  memory through `unique_ptr`, and every exit path returns through `main`.
+  Set `ASAN_OPTIONS=detect_leaks=0` to separate leaks from other failures.
+- **Scripts.** `tests/run_all.sh` is POSIX `sh` (it runs under dash, the
+  `/bin/sh` of Debian and Ubuntu). It uses `getconf _NPROCESSORS_ONLN` for the
+  job count. The Python scripts need Python 3.7 or newer and only the
+  standard library. They read and write files as UTF-8 whatever the locale,
+  and run `java` with `-Dstdout.encoding=UTF-8`, so `LANG=C` in a container
+  does not change the comparison. Paths in the build and scripts match the
+  files' exact case (macOS is case-insensitive by default; Linux is not).
+
+On a Debian or Ubuntu machine, roughly:
+
+```sh
+sudo apt install g++ cmake python3 openjdk-21-jdk-headless
+CXX=g++ JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 tests/run_all.sh --asan
+```
 
 ## Running
 
@@ -356,7 +415,7 @@ Output differences that are by design or not worth matching:
 
 Testing gaps:
 
-- The gcc/Linux build has not been run.
+- The gcc/Linux build has not been run (see [Linux notes](#linux-notes)).
 - LeakSanitizer is not available on macOS, so leak checking has not been done.
 
 ## License

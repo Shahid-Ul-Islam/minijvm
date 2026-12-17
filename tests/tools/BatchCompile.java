@@ -1,6 +1,7 @@
 import java.io.File;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import javax.tools.JavaCompiler;
@@ -22,7 +23,7 @@ public class BatchCompile {
         JavaCompiler javac = ToolProvider.getSystemJavaCompiler();
         File root = new File(args[0]);
         int failures = 0;
-        try (StandardJavaFileManager fm = javac.getStandardFileManager(null, null, null)) {
+        try (StandardJavaFileManager fm = javac.getStandardFileManager(null, null, StandardCharsets.UTF_8)) {
             for (int i = 1; i < args.length; i++) {
                 File src = new File(args[i]);
                 String stem = src.getName().replaceFirst("\\.java$", "");

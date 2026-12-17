@@ -935,7 +935,7 @@ def main():
         seed = args.seed + i
         name = f"Gen{seed:06d}"
         src = Gen(random.Random(seed), name).program()
-        (out / f"{name}.java").write_text(src)
+        (out / f"{name}.java").write_text(src, encoding="utf-8")
     print(f"genprog: wrote {args.count} programs to {out}")
 
 

@@ -28,6 +28,13 @@ endif()
 # minijvm's own small Java standard library, compiled as a patch of java.base
 # so javac accepts the java.lang package. The VM never reads the JDK's classes.
 find_program(JAVAC javac HINTS "$ENV{JAVA_HOME}/bin" "$ENV{HOME}/.local/jdk-21/bin" REQUIRED)
+execute_process(COMMAND "${JAVAC}" -version OUTPUT_VARIABLE JAVAC_VERSION ERROR_VARIABLE JAVAC_VERSION
+                OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_STRIP_TRAILING_WHITESPACE)
+if(NOT JAVAC_VERSION MATCHES "javac ([0-9]+)" OR CMAKE_MATCH_1 LESS 21)
+  message(FATAL_ERROR "minijvm needs JDK 21 or newer, but ${JAVAC} reports '${JAVAC_VERSION}'. "
+                      "Set JAVA_HOME to a JDK 21 (or pass -DJAVAC=/path/to/jdk-21/bin/javac).")
+endif()
+# Resolve symlinks such as /usr/bin/javac -> /etc/alternatives/javac -> /usr/lib/jvm/<jdk>/bin/javac.
 get_filename_component(JDK_BIN "${JAVAC}" REALPATH)
 get_filename_component(JDK_BIN "${JDK_BIN}" DIRECTORY)
 get_filename_component(JDK_HOME "${JDK_BIN}" DIRECTORY)

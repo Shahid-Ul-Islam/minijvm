@@ -13,7 +13,14 @@ Heap::Heap(size_t limit_bytes) : limit_(limit_bytes) {
   if (limit_ < 4096) limit_ = 4096;
   limit_ = (limit_ + kObjectAlignment - 1) & ~(kObjectAlignment - 1);
   // Reserve the whole region; the OS commits zeroed pages as they are touched.
-  void* p = mmap(nullptr, limit_, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+  // MAP_NORESERVE lets Linux's default overcommit heuristic accept an -Xmx
+  // larger than RAM + swap (strict mode, vm.overcommit_memory=2, ignores it
+  // and charges the whole reservation). macOS never charges untouched pages.
+  int flags = MAP_PRIVATE | MAP_ANONYMOUS;
+#ifdef MAP_NORESERVE
+  flags |= MAP_NORESERVE;
+#endif
+  void* p = mmap(nullptr, limit_, PROT_READ | PROT_WRITE, flags, -1, 0);
   if (p == MAP_FAILED) {
     throw VmError("cannot reserve " + std::to_string(limit_) + " bytes for the heap");
   }
