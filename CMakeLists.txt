@@ -49,6 +49,8 @@ add_library(minijvm_core STATIC
   src/classfile/opcodes.cpp
   src/classfile/parser.cpp
   src/heap/heap.cpp
+  src/interp/interpreter.cpp
+  src/interp/natives.cpp
   src/runtime/class.cpp
   src/runtime/vm.cpp
   src/util/error.cpp

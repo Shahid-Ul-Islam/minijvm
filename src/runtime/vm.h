@@ -30,6 +30,16 @@ class JavaException : public std::exception {
   const std::string& message() const { return message_; }
   const char* what() const noexcept override { return what_.c_str(); }
 
+  // "Main.f(Main.java:12)" per frame, innermost first; filled by the
+  // interpreter when the exception first unwinds through Java frames.
+  std::vector<std::string> stack_trace;
+  bool trace_captured = false;
+  // For ExceptionInInitializerError: the exception <clinit> threw.
+  std::shared_ptr<JavaException> cause;
+
+  // "java.lang.ArithmeticException: / by zero", as Throwable.toString prints.
+  std::string java_string() const;
+
  private:
   std::string class_name_;
   std::string message_;

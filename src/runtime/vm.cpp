@@ -11,6 +11,13 @@
 
 namespace minijvm {
 
+std::string JavaException::java_string() const {
+  std::string s = class_name_;
+  std::replace(s.begin(), s.end(), '/', '.');
+  if (!message_.empty()) s += ": " + message_;
+  return s;
+}
+
 // ------------------------------------------------------------ class sources
 
 std::optional<std::vector<uint8_t>> DirectorySource::find(const std::string& name, std::string& origin) {
