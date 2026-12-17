@@ -66,6 +66,7 @@ target_link_libraries(minijvm PRIVATE minijvm_core minijvm_warnings)
 # ---------------------------------------------------------------- unit tests
 add_executable(minijvm_tests
   tests/unit/test_main.cpp
+  tests/unit/test_interpreter.cpp
   tests/unit/test_parser.cpp
   tests/unit/test_runtime.cpp
 )
