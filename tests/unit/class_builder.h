@@ -27,6 +27,7 @@ class ClassBuilder {
   uint16_t access = acc::kPublic | acc::kSuper;
   uint16_t major = 65;
   uint16_t minor = 0;
+  std::vector<std::string> interfaces;
 
   uint16_t utf8(const std::string& s) {
     std::string key = "U" + s;
@@ -122,6 +123,8 @@ class ClassBuilder {
   std::vector<uint8_t> build() {
     uint16_t this_idx = cls(name_);
     uint16_t super_idx = super_.empty() ? 0 : cls(super_);
+    std::vector<uint16_t> iface_idx;
+    for (const auto& i : interfaces) iface_idx.push_back(cls(i));
     std::vector<uint8_t> out;
     put4(out, 0xCAFEBABE);
     put2(out, minor);
@@ -131,7 +134,8 @@ class ClassBuilder {
     put2(out, access);
     put2(out, this_idx);
     put2(out, super_idx);
-    put2(out, 0);  // interfaces
+    put2(out, static_cast<uint16_t>(iface_idx.size()));
+    for (uint16_t i : iface_idx) put2(out, i);
     put2(out, static_cast<uint16_t>(fields_.size()));
     for (auto& f : fields_) out.insert(out.end(), f.begin(), f.end());
     put2(out, static_cast<uint16_t>(methods_.size()));

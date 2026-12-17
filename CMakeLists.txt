@@ -48,6 +48,9 @@ add_library(minijvm_core STATIC
   src/classfile/descriptor.cpp
   src/classfile/opcodes.cpp
   src/classfile/parser.cpp
+  src/heap/heap.cpp
+  src/runtime/class.cpp
+  src/runtime/vm.cpp
   src/util/error.cpp
 )
 target_include_directories(minijvm_core PUBLIC src)
@@ -62,6 +65,7 @@ target_link_libraries(minijvm PRIVATE minijvm_core minijvm_warnings)
 add_executable(minijvm_tests
   tests/unit/test_main.cpp
   tests/unit/test_parser.cpp
+  tests/unit/test_runtime.cpp
 )
 target_include_directories(minijvm_tests SYSTEM PRIVATE third_party/doctest)
 target_link_libraries(minijvm_tests PRIVATE minijvm_core minijvm_warnings)
